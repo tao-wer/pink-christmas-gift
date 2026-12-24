@@ -1,9 +1,24 @@
 /* ==========================================================================
-   Wish reminder · 心愿交给星星后，轻轻提醒她复制下来，发给在武汉的他。
-   No network, no email service: just a gentle prompt + one-tap copy.
+   Wish delivery · 星星上许下的心愿，会第一时间在微信里告诉在武汉的他。
+
+   Push channel: Server酱 Turbo (sctapi.ftqq.com). Free tier allows 5 pushes
+   per day, which is plenty for one wish every now and then.
+   If a push fails (offline / quota / anything), the wish is queued in
+   localStorage for a retry and the gentle "copy & send it on WeChat" card is
+   shown as a fallback — so the wish never gets lost.
    ========================================================================== */
 (() => {
   'use strict';
+
+  const SERVERCHAN_KEY = 'SCT509492TW2B5Ub2znt5S9h6kO8NRM2kS';
+  const SERVERCHAN_ENDPOINT = 'https://sctapi.ftqq.com/' + SERVERCHAN_KEY + '.send';
+  const SITE_URL = 'https://tao-wer.github.io/pink-christmas-gift/';
+  const QUEUE_KEY = 'pinkmas.wish.pending.v1';
+  const LAST_KEY = 'pinkmas.wish.last.v1';
+  const MAX_ATTEMPTS = 6;
+  const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+  const DEDUPE_MS = 60000;
+  const REQUEST_TIMEOUT_MS = 8000;
 
   const $ = (id) => document.getElementById(id);
 
@@ -14,6 +29,46 @@
   let lastWish = '';
   let showTimer = 0;
   let hideTimer = 0;
+  let flushPromise = null;
+
+  /* ------------------------------ storage ------------------------------ */
+
+  function readQueue() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+      return Array.isArray(parsed)
+        ? parsed.filter((item) => item && typeof item.wish === 'string' && item.wish)
+        : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function writeQueue(queue) {
+    try {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(queue.slice(-10)));
+    } catch (error) {
+      // Private mode / full storage: current-visit delivery still works.
+    }
+  }
+
+  function readLast() {
+    try {
+      return JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeLast(value) {
+    try {
+      localStorage.setItem(LAST_KEY, JSON.stringify(value));
+    } catch (error) {
+      // Dedupe is a nicety, not a requirement.
+    }
+  }
+
+  /* ------------------------------ wording ------------------------------ */
 
   function readWish() {
     const input = $('wish-input');
@@ -28,6 +83,123 @@
   function shareText(wish) {
     return '我在圣诞树下许了一个心愿 ✦\n\n“' + wish + '”\n\n—— 来自只为你亮的那棵树';
   }
+
+  function formatTime(timestamp) {
+    try {
+      return new Intl.DateTimeFormat('zh-CN', {
+        timeZone: 'Asia/Shanghai',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(new Date(timestamp));
+    } catch (error) {
+      return new Date(timestamp).toLocaleString('zh-CN');
+    }
+  }
+
+  /* ------------------------------ push -------------------------------- */
+
+  async function pushWish(wish, timestamp) {
+    const quoted = wish
+      .split('\n')
+      .map((line) => '> ' + line)
+      .join('\n');
+    const desp = [
+      '**宝宝在圣诞树下许了一个心愿：**',
+      '',
+      quoted,
+      '',
+      '—— 来自只为你亮的那棵树 · ' + formatTime(timestamp),
+      '',
+      '[回到圣诞树](' + SITE_URL + ')',
+    ].join('\n');
+
+    try {
+      const body = new URLSearchParams({
+        title: '宝宝在圣诞树下许了一个心愿 ✦',
+        desp,
+      });
+      const response = await fetch(SERVERCHAN_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          Accept: 'application/json',
+        },
+        body: body.toString(),
+        keepalive: true,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) return false;
+      let result = null;
+      try {
+        result = await response.json();
+      } catch (error) {
+        return false;
+      }
+      return Boolean(result && result.code === 0);
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function flushQueue() {
+    if (flushPromise) return flushPromise;
+    flushPromise = (async () => {
+      try {
+        for (let guard = 0; guard < 8; guard += 1) {
+          const queue = readQueue();
+          const now = Date.now();
+          const item = queue.find(
+            (entry) =>
+              (entry.attempts || 0) < MAX_ATTEMPTS &&
+              now - entry.at < MAX_AGE_MS &&
+              now - entry.at >= 0
+          );
+          if (!item) break;
+
+          item.attempts = (item.attempts || 0) + 1;
+          writeQueue(queue);
+
+          const ok = await pushWish(item.wish, item.at || now);
+          if (!ok) break;
+          writeQueue(readQueue().filter((entry) => entry.id !== item.id));
+        }
+      } finally {
+        flushPromise = null;
+      }
+    })();
+    return flushPromise;
+  }
+
+  async function submitWish(wish) {
+    const now = Date.now();
+    const last = readLast();
+    if (last && last.wish === wish && now - (last.at || 0) < DEDUPE_MS) return;
+
+    const queue = readQueue();
+    if (queue.some((entry) => entry.wish === wish && now - (entry.at || 0) < DEDUPE_MS)) return;
+
+    writeLast({ wish, at: now });
+    const item = {
+      id: now + '-' + Math.random().toString(36).slice(2, 8),
+      wish,
+      at: now,
+      attempts: 0,
+    };
+    queue.push(item);
+    writeQueue(queue);
+
+    await flushQueue();
+    // If it could not be delivered (offline, quota, …) fall back to the
+    // copy-and-send reminder; the wish stays queued for an automatic retry.
+    if (readQueue().some((entry) => entry.id === item.id)) {
+      schedulePrompt(wish);
+    }
+  }
+
+  /* --------------------------- fallback card --------------------------- */
 
   async function copyText(text) {
     try {
@@ -87,12 +259,12 @@
     }, 300);
   }
 
-  function schedulePrompt() {
+  function schedulePrompt(wish) {
     window.clearTimeout(showTimer);
-    const wish = readWish();
-    if (!wish) return;
-    showTimer = window.setTimeout(() => showPrompt(wish), 1000);
+    showTimer = window.setTimeout(() => showPrompt(wish), 900);
   }
+
+  /* ------------------------------- wiring ------------------------------ */
 
   function bindForm() {
     const form = $('wish-form');
@@ -100,8 +272,11 @@
     form.dataset.wishShareBound = '1';
     form.addEventListener('submit', () => {
       // Read after the page's own submit handler has validated and closed
-      // the dialog — an empty wish must not trigger the reminder.
-      window.setTimeout(schedulePrompt, 0);
+      // the dialog — an empty wish must not be pushed or prompted.
+      window.setTimeout(() => {
+        const wish = readWish();
+        if (wish) void submitWish(wish);
+      }, 0);
     });
   }
 
@@ -140,6 +315,13 @@
         hidePrompt();
       }
     }, true);
+
+    // Retry any wish that couldn't be pushed earlier (weak signal, etc.).
+    void flushQueue();
+    window.addEventListener('online', () => void flushQueue());
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) void flushQueue();
+    });
   }
 
   if (document.readyState === 'loading') {
