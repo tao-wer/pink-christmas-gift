@@ -146,40 +146,53 @@
 
   function flushQueue() {
     if (flushPromise) return flushPromise;
-    flushPromise = (async () => {
-      try {
-        for (let guard = 0; guard < 8; guard += 1) {
-          const queue = readQueue();
-          const now = Date.now();
-          const item = queue.find(
-            (entry) =>
-              (entry.attempts || 0) < MAX_ATTEMPTS &&
-              now - entry.at < MAX_AGE_MS &&
-              now - entry.at >= 0
-          );
-          if (!item) break;
+    const run = (async () => {
+      for (let guard = 0; guard < 8; guard += 1) {
+        const queue = readQueue();
+        const now = Date.now();
+        const item = queue.find(
+          (entry) =>
+            (entry.attempts || 0) < MAX_ATTEMPTS &&
+            now - entry.at < MAX_AGE_MS &&
+            now - entry.at >= 0
+        );
+        if (!item) break;
 
-          item.attempts = (item.attempts || 0) + 1;
-          writeQueue(queue);
+        item.attempts = (item.attempts || 0) + 1;
+        writeQueue(queue);
 
-          const ok = await pushWish(item.wish, item.at || now);
-          if (!ok) break;
-          writeQueue(readQueue().filter((entry) => entry.id !== item.id));
-        }
-      } finally {
-        flushPromise = null;
+        const ok = await pushWish(item.wish, item.at || now);
+        if (!ok) break;
+        writeQueue(readQueue().filter((entry) => entry.id !== item.id));
       }
     })();
+    // Important: use `.finally` (a microtask) rather than clearing inside the
+    // async body. An empty queue resolves synchronously, and clearing inside
+    // the body would run *before* this assignment, leaving a stale resolved
+    // promise here that would block every later delivery.
+    flushPromise = run.finally(() => {
+      flushPromise = null;
+    });
     return flushPromise;
   }
 
   async function submitWish(wish) {
     const now = Date.now();
-    const last = readLast();
-    if (last && last.wish === wish && now - (last.at || 0) < DEDUPE_MS) return;
-
     const queue = readQueue();
-    if (queue.some((entry) => entry.wish === wish && now - (entry.at || 0) < DEDUPE_MS)) return;
+    const pendingSame = queue.find((entry) => entry.wish === wish);
+    if (pendingSame) {
+      // She's re-submitting a wish that is still waiting for delivery: retry it
+      // instead of queueing a duplicate, and remind her to copy if it still
+      // can't get through.
+      await flushQueue();
+      if (readQueue().some((entry) => entry.id === pendingSame.id)) schedulePrompt(wish);
+      return;
+    }
+    const last = readLast();
+    if (last && last.wish === wish && now - (last.at || 0) < DEDUPE_MS) {
+      // Likely a double-tap on the submit button; the first copy already went out.
+      return;
+    }
 
     writeLast({ wish, at: now });
     const item = {
