@@ -2,7 +2,7 @@
 <html lang="zh-CN" class="no-js">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self' blob: data: https://formsubmit.co; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#190a16">
   <meta name="robots" content="noindex, nofollow">
@@ -104,6 +104,21 @@
     </div>
 
     <div class="wish-star-layer" id="wish-star-layer" role="group" aria-label="我的愿望"></div>
+
+    <section class="wish-share" id="wish-share" role="dialog" aria-modal="false" aria-labelledby="wish-share-title" hidden>
+      <button class="wish-share__close" id="wish-share-close" type="button" aria-label="先不说">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+      <p class="wish-share__kicker"><span aria-hidden="true">✦</span> A WISH FOR YOU</p>
+      <h2 class="wish-share__title" id="wish-share-title">心愿已经交给星星了</h2>
+      <p class="wish-share__lede">想让在武汉的我也看到吗？<br>复制下来，发到我的微信吧。</p>
+      <blockquote class="wish-share__wish" id="wish-share-wish"></blockquote>
+      <p class="wish-share__note" id="wish-share-note" role="status" aria-live="polite" hidden></p>
+      <div class="wish-share__actions">
+        <button class="button button--quiet" id="wish-share-dismiss" type="button">先留在星星这里</button>
+        <button class="button button--primary" id="wish-share-copy" type="button">复制愿望</button>
+      </div>
+    </section>
 
     <div class="whisper" id="whisper" role="status" aria-live="polite" hidden>
       <span class="whisper__spark" aria-hidden="true"></span>
@@ -300,6 +315,6 @@
 
   <script type="module" src="./assets/app.js"></script>
   <script src="./assets/letter/letter.js" defer></script>
-  <script src="./assets/letter/wish-notify.js" defer></script>
+  <script src="./assets/letter/wish-share.js" defer></script>
 </body>
 </html>

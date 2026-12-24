@@ -664,3 +664,185 @@ dialog.letter-scroll-dialog.is-static .letter-scroll__pause {
     opacity: 0;
   }
 }
+
+/* --------------------------------------------------------------------------
+   After a wish is handed to the star: gently remind her to copy it and send
+   it over on WeChat. No network involved.
+   -------------------------------------------------------------------------- */
+.wish-share {
+  position: fixed;
+  z-index: 46;
+  left: 50%;
+  bottom: calc(94px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  width: min(430px, calc(100vw - 28px));
+  margin: 0;
+  padding: 20px 20px 16px;
+  border: 1px solid rgba(255, 226, 205, 0.32);
+  border-radius: 22px;
+  background: linear-gradient(165deg, rgba(58, 27, 48, 0.97), rgba(27, 10, 24, 0.98));
+  color: #fff5ee;
+  text-align: left;
+  box-shadow:
+    0 28px 60px -22px rgba(0, 0, 0, 0.9),
+    0 0 42px -18px rgba(255, 146, 187, 0.55),
+    inset 0 1px 0 rgba(255, 240, 232, 0.12);
+  opacity: 0;
+  transform: translate(-50%, 14px);
+  transition: opacity 0.38s ease, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+.wish-share[hidden] {
+  display: none;
+}
+
+.wish-share.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+.wish-share__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 240, 234, 0.06);
+  color: rgba(255, 240, 234, 0.72);
+  cursor: pointer;
+}
+
+.wish-share__close:hover {
+  background: rgba(255, 240, 234, 0.12);
+  color: #fff;
+}
+
+.wish-share__close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.wish-share__kicker {
+  margin: 0 34px 0 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  color: var(--gold-soft, #f3d7a4);
+}
+
+.wish-share__kicker span {
+  margin-right: 0.35em;
+  color: #ffd38f;
+}
+
+.wish-share__title {
+  margin: 8px 0 0;
+  font-family: var(--font-serif, "Songti SC", "STSong", serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #fff7ef;
+}
+
+.wish-share__lede {
+  margin: 7px 0 0;
+  font-family: var(--font-serif, "Songti SC", "STSong", serif);
+  font-size: 0.9rem;
+  line-height: 1.85;
+  letter-spacing: 0.06em;
+  color: rgba(255, 240, 234, 0.78);
+}
+
+.wish-share__wish {
+  margin: 12px 0 0;
+  padding: 10px 12px 10px 15px;
+  border-left: 2px solid rgba(255, 180, 205, 0.65);
+  border-radius: 4px 12px 12px 4px;
+  background: rgba(255, 175, 205, 0.08);
+  color: #ffe3ec;
+  font-family: var(--font-serif, "Songti SC", "STSong", serif);
+  font-size: 0.95rem;
+  line-height: 1.8;
+  letter-spacing: 0.04em;
+  max-height: 126px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.wish-share__wish:empty {
+  display: none;
+}
+
+.wish-share__note {
+  margin: 10px 0 0;
+  font-family: var(--font-sans, "PingFang SC", "Microsoft YaHei", sans-serif);
+  font-size: 0.78rem;
+  line-height: 1.65;
+  color: #ffc4d7;
+}
+
+.wish-share__note.is-ok {
+  color: #ffe2b5;
+}
+
+.wish-share__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.wish-share__actions .button {
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+  .wish-share {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    width: calc(100vw - 24px);
+    padding: 18px 16px 14px;
+    border-radius: 20px;
+  }
+
+  .wish-share__title {
+    font-size: 1.22rem;
+  }
+
+  .wish-share__lede {
+    font-size: 0.86rem;
+  }
+
+  .wish-share__actions {
+    gap: 8px;
+  }
+
+  .wish-share__actions .button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wish-share {
+    transition: opacity 0.01s linear;
+  }
+}
