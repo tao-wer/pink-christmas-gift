@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="zh-CN" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#190a16">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Merry Christmas · 给宝宝</title>
+  <meta name="description" content="一封可以转动的粉色圣诞礼物。拖动、放大，或者抬起手，让隔空手势带你看看这棵树。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Merry Christmas · 给宝宝">
+  <meta property="og:description" content="有一棵只为你亮的树，拆开看看？">
+  <meta property="og:image" content="https://chengtaoxu23-prog.github.io/pink-christmas/og.jpg">
+  <meta property="og:url" content="https://chengtaoxu23-prog.github.io/pink-christmas/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/app.css">
+  <link rel="stylesheet" href="./assets/letter/letter.css">
+</head>
+<body>
+  <a class="skip-link" href="#enter-btn">跳到礼物</a>
+
+  <div id="app" class="app" role="main" data-entered="false">
+    <canvas id="scene" class="scene-canvas" role="img" aria-label="一棵由星尘和金边轻纱组成的粉色圣诞树，周围飘着雪，树下有三只礼物盒。" aria-describedby="scene-help"></canvas>
+    <div class="atmosphere" aria-hidden="true">
+      <div class="atmosphere__moon"></div>
+      <div class="atmosphere__bokeh atmosphere__bokeh--one"></div>
+      <div class="atmosphere__bokeh atmosphere__bokeh--two"></div>
+    </div>
+    <div class="aurora" id="aurora" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <canvas id="fx" class="fx-canvas" aria-hidden="true"></canvas>
+
+    <header class="hud" id="hud">
+      <button class="brand" id="brand" type="button" aria-label="Merry Christmas，回到圣诞树标题">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 1.8c.6 5.7 4 9.1 9.7 9.7-5.7.6-9.1 4-9.7 9.7-.6-5.7-4-9.1-9.7-9.7 5.7-.6 9.1-4 9.7-9.7Z" />
+        </svg>
+        <span class="brand__words">
+          <span class="brand__title">Merry Christmas</span>
+          <span class="brand__sub">for <span id="brand-to">宝宝</span></span>
+        </span>
+      </button>
+
+      <div class="hud__actions">
+        <a class="make-link" href="./maker.html">写贺卡</a>
+        <button class="hud__letter-btn" id="open-letter-btn" type="button" aria-haspopup="dialog" aria-controls="letter-scroll-dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2.5" />
+            <path d="m3.5 7 8.5 6 8.5-6" />
+          </svg>
+          <span class="hud__letter-btn__long">读这封信</span>
+          <span class="hud__letter-btn__short">读信</span>
+        </button>
+        <button class="icon-button" id="sound-btn" type="button" aria-label="关闭声音" aria-pressed="true">
+          <svg class="icon icon--sound-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.4l4.4 3.7V5.8L7.4 9.5H4Z" />
+            <path class="icon__wave" d="M15.2 8.3a5.2 5.2 0 0 1 0 7.4M17.8 5.8a8.7 8.7 0 0 1 0 12.4" />
+          </svg>
+          <svg class="icon icon--sound-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.4l4.4 3.7V5.8L7.4 9.5H4Z" />
+            <path class="icon__slash" d="m15.4 9.2 5.2 5.6M20.6 9.2l-5.2 5.6" />
+          </svg>
+        </button>
+        <button class="icon-button" id="reset-view-btn" type="button" aria-label="回到正面视角">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5.2 9.4A7.5 7.5 0 1 1 4.8 14" />
+            <path d="M4.7 4.9v4.8h4.8" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="worlds" aria-label="切换场景"><button>樱雪</button><button>鎏金</button><button>焰火</button><button>经典绿</button><button id="scatter">✧ 散开</button><button title="保持剪刀手 1.5 秒重播">↻ 重播</button></div>
+    <div class="atlas"><select id="sky" aria-label="星空"><option>樱雪</option><option>鎏金</option><option>焰火</option><option>经典绿</option></select><label class="location"><span id="location-name" aria-hidden="true"></span><select id="city" aria-label="城市夜景"></select></label><button id="wind" aria-pressed="true">飘带 · 环绕</button></div>
+    <aside class="verse"><i>Merry Christmas</i><strong></strong><p></p><small></small></aside>
+    <div class="snow-control" id="snow-control" data-snow="2">
+      <div class="snow-menu" id="snow-menu" role="group" aria-label="选择下雪档位" hidden>
+        <button type="button" data-snow-level="0" aria-pressed="false">无雪</button>
+        <button type="button" data-snow-level="1" aria-pressed="false">轻雪</button>
+        <button type="button" data-snow-level="2" aria-pressed="true">盛雪</button>
+        <button type="button" data-snow-level="3" aria-pressed="false">暴雪</button>
+      </div>
+      <button class="snow-trigger" id="snow-btn" type="button" aria-expanded="false" aria-controls="snow-menu" aria-label="下雪档位：盛雪，点击展开切换">
+        <span class="snow-trigger__icon" aria-hidden="true">❄</span>
+        <span class="snow-trigger__label" id="snow-label">盛雪</span>
+      </button>
+    </div>
+    <div class="stage-note" id="stage-note" aria-hidden="true">
+      <span>拖动旋转</span><i></i><span>滚轮 / 双指缩放</span><i></i><span>点击发亮的挂饰</span>
+    </div>
+
+    <div class="wish-star-layer" id="wish-star-layer" role="group" aria-label="我的愿望"></div>
+
+    <div class="whisper" id="whisper" role="status" aria-live="polite" hidden>
+      <span class="whisper__spark" aria-hidden="true"></span>
+      <p class="whisper__text" id="whisper-text"></p>
+    </div>
+
+    <nav class="dock" id="dock" aria-label="礼物控制" tabindex="-1">
+      <button class="dock__main" id="gesture-btn" type="button" aria-expanded="false" aria-controls="gesture-panel">
+        <svg class="dock__icon" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M11.5 15V7.4a1.7 1.7 0 0 1 3.4 0v6.2" />
+          <path d="M14.9 13.3V5.7a1.7 1.7 0 0 1 3.4 0v7.7" />
+          <path d="M18.3 13.6V7.3a1.7 1.7 0 0 1 3.4 0v9.9" />
+          <path d="M21.7 16.6v-3.3a1.7 1.7 0 0 1 3.4 0v5.2c0 5-3.3 8.2-7.9 8.2-3.5 0-5.5-1.8-7.4-5l-2.2-3.8a1.7 1.7 0 0 1 2.8-1.9l1.1 1.6" />
+        </svg>
+        <span class="dock__label">隔空手势</span>
+        <span class="dock__dot" id="gesture-dot" aria-hidden="true"></span>
+      </button>
+      <span class="dock__divider" aria-hidden="true"></span>
+      <button class="dock__hints" id="hints-btn" type="button" aria-haspopup="dialog">
+        <svg class="dock__icon dock__icon--small" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6.2 4.5h9.4a2.4 2.4 0 0 1 2.4 2.4v12.6H8.6a2.4 2.4 0 0 1-2.4-2.4V4.5Z" />
+          <path d="M8.6 19.5a2.4 2.4 0 0 1 0-4.8H18M9.5 8h5.2M9.5 11.2h3.8" />
+        </svg>
+        <span class="dock__label">小秘密</span>
+        <span class="dock__count" id="hints-count">0 / 10</span>
+      </button>
+    </nav>
+
+    <div class="toast-region" role="status" aria-live="polite">
+      <div class="toast-region__inner" id="toast-region"></div>
+    </div>
+
+    <aside class="gesture-panel" id="gesture-panel" aria-label="隔空手势" hidden>
+      <div class="gesture-panel__head">
+        <div class="gesture-panel__heading">
+          <span class="live-dot" aria-hidden="true"></span>
+          <div>
+            <p class="eyebrow eyebrow--tiny">HAND IN THE AIR</p>
+            <h2 class="gesture-panel__title">隔空手势</h2>
+          </div>
+        </div>
+        <div class="gesture-panel__tools">
+          <button class="panel-icon" id="gesture-collapse-btn" type="button" aria-label="收起手势面板" aria-expanded="true" aria-controls="gesture-panel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6" /></svg>
+          </button>
+          <button class="panel-icon" id="gesture-close-btn" type="button" aria-label="关闭隔空手势">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="gesture-panel__body">
+        <div class="camera-frame" id="camera-frame">
+          <video id="gesture-video" class="camera-frame__video" playsinline muted aria-label="摄像头画面"></video>
+          <canvas id="gesture-canvas" class="camera-frame__overlay" aria-hidden="true"></canvas>
+          <div class="camera-frame__tint" aria-hidden="true"></div>
+          <div class="camera-frame__loading" id="camera-loading">
+            <span class="tiny-spinner" aria-hidden="true"></span>
+            <span id="camera-loading-text">准备识别手势…</span>
+          </div>
+          <div class="gesture-chip" id="gesture-chip" role="status" aria-live="polite">把手举到画面里</div>
+        </div>
+
+        <p class="gesture-panel__privacy">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 19 6v5.2c0 4.3-2.8 7.7-7 9.3-4.2-1.6-7-5-7-9.3V6l7-2.5Z" /><path d="m9.2 11.8 1.9 1.9 3.8-4" /></svg>
+          画面只在这台设备上识别，不会上传或保存。
+        </p>
+
+        <div class="gesture-guide" aria-label="手势说明">
+          <div class="gesture-guide__row">
+            <span class="gesture-guide__glyph">✋</span>
+            <span><b>张开手掌移动</b><em>移动旋转 · 停稳散开 · 握拳聚回</em></span>
+          </div>
+          <div class="gesture-guide__row">
+            <span class="gesture-guide__glyph">☝</span>
+            <span><b>食指指向挂饰，停一下</b><em>星形光标停留约 0.8 秒即可触碰</em></span>
+          </div>
+          <div class="gesture-guide__row">
+            <span class="gesture-guide__glyph">🤏</span>
+            <span><b>捏合后上下移动</b><em>抬高拉近，放低推远这棵树</em></span>
+          </div>
+        </div>
+
+        <div class="gesture-panel__settings">
+          <div class="sensitivity" role="group" aria-label="识别灵敏度">
+            <span class="sensitivity__label">灵敏度</span>
+            <button type="button" class="sensitivity__btn" data-level="1" aria-pressed="false">稳一点</button>
+            <button type="button" class="sensitivity__btn" data-level="2" aria-pressed="true">标准</button>
+            <button type="button" class="sensitivity__btn" data-level="3" aria-pressed="false">灵敏</button>
+          </div>
+          <p class="gesture-panel__more">还有几个小动作，藏在线索里。</p>
+        </div>
+      </div>
+    </aside>
+
+    <p class="sr-only" id="scene-help">拖动能旋转这棵树。也可以使用方向键旋转和俯仰，加号或减号缩放，按 R 回到正面；按 Tab 可以找到树上发亮的挂饰并按回车触碰它们。</p>
+
+    <div class="gesture-cursor" id="gesture-cursor" aria-hidden="true" hidden>
+      <span class="gesture-cursor__ring"></span>
+      <svg class="gesture-cursor__star" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2.2c.55 5.8 4.1 9.35 9.9 9.9-5.8.55-9.35 4.1-9.9 9.9-.55-5.8-4.1-9.35-9.9-9.9 5.8-.55 9.35-4.1 9.9-9.9Z" />
+      </svg>
+    </div>
+
+    <div class="hotspots" id="hotspots" role="group" aria-label="圣诞树上的互动挂饰"></div>
+
+    <div class="loaded-mark" id="loaded-mark" aria-hidden="true"></div>
+  </div>
+
+  <section class="cover" id="cover" aria-labelledby="cover-title">
+    <div class="cover__frame" aria-hidden="true"></div>
+    <div class="cover__inner">
+      <p class="cover__kicker"><span></span>A LITTLE PINK CHRISTMAS<span></span></p>
+      <h1 class="cover__title" id="cover-title">
+        <span class="cover__title-line cover__title-line--one">Merry</span>
+        <span class="cover__title-line cover__title-line--two">Christmas</span>
+      </h1>
+      <div class="cover__ornament" aria-hidden="true">
+        <svg viewBox="0 0 220 32">
+          <path d="M2 16h74" /><path d="M144 16h74" />
+          <path class="cover__star" d="M110 2.5c.8 7.2 4.6 11 11.8 11.8-7.2.8-11 4.6-11.8 11.8-.8-7.2-4.6-11-11.8-11.8 7.2-.8 11-4.6 11.8-11.8Z" />
+        </svg>
+      </div>
+      <p class="cover__to">To <span id="cover-to">宝宝</span></p>
+      <p class="cover__note" id="cover-note">有一棵只为你亮的树，还有一封慢慢读给你的信。<br>拆开看看？</p>
+      <button class="enter-button" id="enter-btn" type="button">
+        <span class="enter-button__halo" aria-hidden="true"></span>
+        <span class="enter-button__label">拆开礼物</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5L13 17.5" /></svg>
+      </button>
+      <button class="cover__sound" id="cover-sound-btn" type="button" aria-pressed="true">
+        <svg class="icon icon--sound-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5v5h3.4l4.4 3.7V5.8L7.4 9.5H4Z" />
+          <path class="icon__wave" d="M15.2 8.3a5.2 5.2 0 0 1 0 7.4M17.8 5.8a8.7 8.7 0 0 1 0 12.4" />
+        </svg>
+        <svg class="icon icon--sound-off" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5v5h3.4l4.4 3.7V5.8L7.4 9.5H4Z" />
+          <path class="icon__slash" d="m15.4 9.2 5.2 5.6M20.6 9.2l-5.2 5.6" />
+        </svg>
+        <span id="cover-sound-label">音乐 · 开</span>
+      </button>
+      <p class="cover__hint">TAP TO UNWRAP <span>·</span> 轻触拆开</p>
+    </div>
+  </section>
+
+  <dialog class="dialog" id="wish-dialog" aria-labelledby="wish-title">
+    <div class="dialog__paper dialog__paper--wish">
+      <button class="dialog__close" type="button" data-close-dialog aria-label="关闭许愿">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+      <p class="eyebrow">MAKE A WISH</p>
+      <h2 class="dialog__title" id="wish-title">对着星星，许个愿</h2>
+      <p class="dialog__lede">写下来。今晚的星星会替你记得。</p>
+      <form class="wish-form" id="wish-form" novalidate>
+        <label class="field-label" for="wish-input">你的愿望</label>
+        <div class="wish-input-wrap">
+          <textarea id="wish-input" name="wish" maxlength="200" rows="3" placeholder="愿这个冬天……" autocomplete="off"></textarea>
+          <span class="field-count"><span id="wish-count">0</span> / 200</span>
+        </div>
+        <p class="form-error" id="wish-error" role="alert"></p>
+        <button class="text-button wish-form__copy" id="wish-copy-btn" type="button" hidden>复制愿望</button>
+        <div class="dialog__actions">
+          <button class="button button--quiet" type="button" data-close-dialog>先不写</button>
+          <button class="button button--primary" type="submit">交给星星</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="letter-dialog" aria-labelledby="letter-title">
+    <div class="dialog__paper dialog__paper--letter">
+      <button class="dialog__close" type="button" data-close-dialog aria-label="把信收好">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+      <div class="letter__seal" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" /><path d="M24 12c.7 6.2 4 9.5 10.2 10.2-6.2.7-9.5 4-10.2 10.2-.7-6.2-4-9.5-10.2-10.2 6.2-.7 9.5-4 10.2-10.2Z" /></svg>
+      </div>
+      <p class="eyebrow">A LETTER FOR YOU</p>
+      <p class="letter__to">To <span id="letter-to">宝宝</span></p>
+      <h2 class="letter__title" id="letter-title">只写给你的信</h2>
+      <div class="letter__body" id="letter-body"></div>
+      <p class="letter__sign">From <span id="letter-from">在武汉想你的我</span></p>
+      <p class="letter__ps">P.S. 那棵树上的每一面，都是为你准备的。</p>
+      <div class="dialog__actions dialog__actions--center">
+        <button class="button button--primary" type="button" data-close-dialog>把信收好</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- A long letter that slowly rolls up through the snow. -->
+  <dialog class="letter-scroll-dialog" id="letter-scroll-dialog" aria-labelledby="letter-scroll-title">
+    <div class="letter-scroll__stage">
+      <button class="letter-scroll__close" id="letter-scroll-close" type="button" aria-label="把信收好">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+
+      <div class="letter-scroll__frame">
+        <div class="letter-scroll__mask" id="letter-scroll-mask">
+          <div class="letter-scroll__content" id="letter-scroll-content">
+            <p class="letter-scroll__kicker" id="letter-scroll-kicker"></p>
+            <h2 class="letter-scroll__title" id="letter-scroll-title"></h2>
+            <div class="letter-scroll__rule" aria-hidden="true">✦ ✦ ✦</div>
+            <p class="letter-scroll__body" id="letter-scroll-body"></p>
+            <p class="letter-scroll__sign" id="letter-scroll-sign"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="letter-scroll__tools">
+        <div class="letter-scroll__progress" aria-hidden="true"><i id="letter-scroll-progress"></i></div>
+        <p class="letter-scroll__hint" id="letter-scroll-hint"></p>
+        <div class="letter-scroll__buttons">
+          <button class="letter-scroll__again" id="letter-scroll-again" type="button">再读一遍</button>
+          <button class="letter-scroll__done" id="letter-scroll-done" type="button">把信收好</button>
+        </div>
+      </div>
+
+      <span class="letter-snow letter-snow--1" aria-hidden="true"></span>
+      <span class="letter-snow letter-snow--2" aria-hidden="true"></span>
+      <span class="letter-snow letter-snow--3" aria-hidden="true"></span>
+      <span class="letter-snow letter-snow--4" aria-hidden="true"></span>
+      <span class="letter-snow letter-snow--5" aria-hidden="true"></span>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="hints-dialog" aria-labelledby="hints-title">
+    <div class="dialog__paper dialog__paper--hints">
+      <button class="dialog__close" type="button" data-close-dialog aria-label="关闭线索">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+      <div class="hints__head">
+        <div>
+          <p class="eyebrow">LITTLE SECRETS</p>
+          <h2 class="dialog__title" id="hints-title">十个小秘密</h2>
+        </div>
+        <div class="hints__total" role="group" aria-label="已发现">
+          <span id="hints-total-found">0</span><small>/ 10</small>
+        </div>
+      </div>
+      <p class="dialog__lede">不必一次找齐。偶尔路过，发现一个，就很好。</p>
+      <ol class="hint-list" id="hint-list"></ol>
+      <div class="hints__foot">
+        <p>进度只保存在这台设备上。</p>
+        <button class="text-button" id="reset-progress-btn" type="button">重新开始</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="camera-dialog" aria-labelledby="camera-title">
+    <div class="dialog__paper dialog__paper--camera">
+      <button class="dialog__close" type="button" data-close-dialog aria-label="关闭摄像头说明">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+      <p class="eyebrow">HAND IN THE AIR</p>
+      <h2 class="dialog__title" id="camera-title">把手伸给这棵树</h2>
+      <p class="dialog__lede">打开摄像头后，你可以在空气里转动它、缩放它，再点亮藏在树上的秘密。</p>
+      <ul class="camera-points">
+        <li><span>✋</span><p><b>张开手掌</b>，移动旋转，停稳一秒散开，握拳聚回。保持剪刀手 1.5 秒重播。</p></li>
+        <li><span>☝</span><p><b>指向一颗星</b>，停一下，再轻轻碰它。</p></li>
+        <li><span>🤏</span><p><b>拇指和食指捏合</b>，再上下移动，拉近或推远。</p></li>
+      </ul>
+      <p class="camera-privacy">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 19 6v5.2c0 4.3-2.8 7.7-7 9.3-4.2-1.6-7-5-7-9.3V6l7-2.5Z" /><path d="m9.2 11.8 1.9 1.9 3.8-4" /></svg>
+        画面只在这台设备上识别，不会上传、保存，也不会偷偷打开摄像头。
+      </p>
+      <p class="camera-inapp" id="camera-inapp" hidden>看起来你在微信等应用内浏览器里。如果摄像头没有反应，请点右上角“在浏览器打开”，再回来试试。</p>
+      <div class="dialog__actions">
+        <button class="button button--quiet" type="button" data-close-dialog>先用手触摸</button>
+        <button class="button button--primary" id="enable-camera-btn" type="button">打开摄像头</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="fallback" id="webgl-fallback" role="alert" aria-labelledby="fallback-title" tabindex="-1" hidden>
+    <div class="fallback__card">
+      <p class="eyebrow">A LITTLE PINK CHRISTMAS</p>
+      <h2 id="fallback-title">这棵树需要一点更新的光</h2>
+      <p>这台设备或浏览器暂时打不开 3D 场景。请用最新版的 Chrome、Edge 或 Safari 再试一次。</p>
+      <p class="fallback__note">礼物不会跑掉，它在这里等你。</p>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="fallback">
+      <div class="fallback__card">
+        <p class="eyebrow">A LITTLE PINK CHRISTMAS</p>
+        <h2>请启用 JavaScript</h2>
+        <p>这棵粉色圣诞树需要 JavaScript 和 WebGL 才能亮起来。</p>
+      </div>
+    </div>
+  </noscript>
+
+  <script type="module" src="./assets/app.js"></script>
+  <script src="./assets/letter/letter.js" defer></script>
+</body>
+</html>

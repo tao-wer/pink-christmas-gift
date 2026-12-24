@@ -1,0 +1,6 @@
+# Pink Christmas is a private gift, shared by link rather than found in search.
+# Both pages also carry <meta name="robots" content="noindex, nofollow">.
+# There is intentionally no sitemap.
+
+User-agent: *
+Disallow: /

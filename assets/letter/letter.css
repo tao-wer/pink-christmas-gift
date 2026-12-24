@@ -1,0 +1,438 @@
+/* ==========================================================================
+   A long letter that slowly rolls up through the snow
+   Added on top of pink-christmas (original tree by chengtaoxu23-prog).
+   ========================================================================== */
+
+/* The original “写贺卡” link pointed at a 200-char maker page; hide it and
+   show our direct “读这封信” button in the same place in the HUD instead. */
+.make-link {
+  display: none !important;
+}
+
+.hud__letter-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  appearance: none;
+  border: 1px solid rgba(255, 236, 240, 0.42);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 162, 198, 0.96) 0%, rgba(255, 111, 165, 0.97) 100%);
+  color: #2a0d21;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 12px 28px -12px rgba(255, 111, 165, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease, box-shadow 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hud__letter-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow:
+    0 16px 34px -12px rgba(255, 111, 165, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.hud__letter-btn:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.hud__letter-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud__letter-btn__short {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   The dialog itself
+   -------------------------------------------------------------------------- */
+
+dialog.letter-scroll-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--ivory, #fff4ec);
+}
+
+dialog.letter-scroll-dialog[open] {
+  display: block;
+}
+
+dialog.letter-scroll-dialog::backdrop {
+  background: rgba(8, 3, 7, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.letter-scroll__stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px 16px;
+  overflow: hidden;
+  color: var(--ivory, #fff4ec);
+  background:
+    radial-gradient(ellipse 62% 54% at 50% 38%, rgba(255, 141, 185, 0.15), transparent 68%),
+    radial-gradient(ellipse 42% 48% at 86% 86%, rgba(232, 188, 118, 0.11), transparent 72%),
+    linear-gradient(180deg, rgba(16, 5, 14, 0.89) 0%, rgba(25, 10, 22, 0.88) 55%, rgba(16, 5, 14, 0.95) 100%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: letterStageIn 0.55s ease both;
+}
+
+.letter-scroll__close {
+  position: absolute;
+  z-index: 4;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  right: calc(20px + env(safe-area-inset-right, 0px));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  appearance: none;
+  border: 1px solid var(--line-gold, rgba(232, 188, 118, 0.34));
+  border-radius: 50%;
+  background: rgba(34, 12, 28, 0.62);
+  color: var(--ink, #fff4ec);
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.letter-scroll__close:hover {
+  background: rgba(58, 18, 46, 0.86);
+  color: var(--rose, #ff8db9);
+  transform: rotate(90deg);
+}
+
+.letter-scroll__close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.letter-scroll__frame {
+  position: relative;
+  flex: none;
+  width: min(780px, 92vw);
+  height: min(72vh, 780px);
+}
+
+.letter-scroll__mask {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 13%, #000 85%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 13%, #000 85%, transparent 100%);
+}
+
+.letter-scroll__content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 7vh 28px 10vh;
+  will-change: transform;
+}
+
+.letter-scroll__kicker {
+  margin: 0 0 16px;
+  text-align: center;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.36em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: var(--gold-soft, #f3d7a4);
+}
+
+.letter-scroll__title {
+  margin: 0;
+  text-align: center;
+  font-family: "Cormorant Garamond", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-size: clamp(36px, 4.8vw, 56px);
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.25;
+  letter-spacing: 0.025em;
+  color: var(--ivory-strong, #fffaf6);
+  text-shadow: 0 4px 26px rgba(255, 111, 165, 0.25);
+}
+
+.letter-scroll__rule {
+  margin: 22px auto 28px;
+  text-align: center;
+  color: var(--rose, #ff8db9);
+  font-size: 12px;
+  letter-spacing: 0.7em;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+.letter-scroll__body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", "Noto Serif CJK SC", serif;
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: 400;
+  line-height: 2.08;
+  letter-spacing: 0.055em;
+  color: #fff2ea;
+  text-shadow: 0 2px 12px rgba(8, 2, 8, 0.5);
+}
+
+.letter-scroll__sign {
+  margin-top: 34px;
+  text-align: center;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: clamp(19px, 2.2vw, 25px);
+  line-height: 1.8;
+  letter-spacing: 0.08em;
+  color: var(--gold-soft, #f3d7a4);
+}
+
+.letter-scroll__tools {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.letter-scroll__progress {
+  width: min(260px, 60vw);
+  height: 1.5px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 240, 234, 0.14);
+}
+
+.letter-scroll__progress i {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold, #e8bc76), var(--rose, #ff8db9));
+}
+
+.letter-scroll__hint {
+  min-height: 1.6em;
+  margin: 0;
+  text-align: center;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  line-height: 1.6;
+  color: rgba(250, 226, 230, 0.64);
+}
+
+.letter-scroll__buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.letter-scroll__again,
+.letter-scroll__done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 21px;
+  appearance: none;
+  border-radius: 999px;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.letter-scroll__again {
+  border: 1px solid var(--line-gold, rgba(232, 188, 118, 0.34));
+  background: rgba(34, 12, 28, 0.42);
+  color: var(--gold-soft, #f3d7a4);
+}
+
+.letter-scroll__again:hover {
+  background: rgba(58, 18, 46, 0.72);
+  border-color: rgba(232, 188, 118, 0.62);
+  transform: translateY(-1px);
+}
+
+.letter-scroll__done {
+  border: 1px solid rgba(255, 236, 240, 0.4);
+  background: linear-gradient(135deg, rgba(255, 162, 198, 0.96), rgba(255, 111, 165, 0.97));
+  color: #2a0d21;
+  font-weight: 700;
+  box-shadow: 0 12px 28px -12px rgba(255, 111, 165, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.letter-scroll__done:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+/* Reduced-motion letter: readable, manually scrollable, no auto movement. */
+dialog.letter-scroll-dialog.is-static .letter-scroll__mask {
+  overflow-y: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+dialog.letter-scroll-dialog.is-static .letter-scroll__content {
+  position: relative;
+  transform: none !important;
+  padding-top: 12px;
+  padding-bottom: 20px;
+}
+
+dialog.letter-scroll-dialog.is-static .letter-scroll__tools {
+  display: none;
+}
+
+/* Slow snow drifting in front of the letter. */
+.letter-snow {
+  position: absolute;
+  top: -8%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff, rgba(255, 244, 234, 0.55) 60%, transparent 72%);
+  opacity: 0.5;
+  filter: blur(0.5px);
+  pointer-events: none;
+  animation: letterSnowFall linear infinite;
+}
+
+.letter-snow--1 { left: 7%; width: 6px; height: 6px; animation-duration: 13s; animation-delay: -2s; }
+.letter-snow--2 { left: 24%; width: 4px; height: 4px; animation-duration: 17s; animation-delay: -9s; }
+.letter-snow--3 { left: 53%; width: 7px; height: 7px; animation-duration: 11s; animation-delay: -5s; }
+.letter-snow--4 { left: 73%; width: 4px; height: 4px; animation-duration: 15s; animation-delay: -12s; }
+.letter-snow--5 { left: 90%; width: 5px; height: 5px; animation-duration: 14s; animation-delay: -1s; }
+
+@keyframes letterStageIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes letterSnowFall {
+  from { transform: translate3d(0, -10vh, 0); }
+  to { transform: translate3d(12vw, 108vh, 0); }
+}
+
+@media (max-width: 640px) {
+  .hud__letter-btn {
+    height: 44px;
+    padding: 0 14px;
+    gap: 6px;
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+  }
+
+  .hud__letter-btn__long {
+    display: none;
+  }
+
+  .hud__letter-btn__short {
+    display: inline;
+  }
+
+  .hud__letter-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .letter-scroll__stage {
+    gap: 12px;
+    padding: 16px 12px;
+  }
+
+  .letter-scroll__frame {
+    width: 92vw;
+    height: 67vh;
+  }
+
+  .letter-scroll__content {
+    padding: 6vh 18px 8vh;
+  }
+
+  .letter-scroll__body {
+    font-size: 17px;
+    line-height: 1.96;
+    letter-spacing: 0.04em;
+  }
+
+  .letter-scroll__title {
+    font-size: 34px;
+  }
+
+  .letter-scroll__rule {
+    margin: 16px auto 20px;
+  }
+
+  .letter-scroll__kicker {
+    margin-bottom: 10px;
+    font-size: 10px;
+    letter-spacing: 0.28em;
+  }
+
+  .letter-scroll__close {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+
+  .letter-scroll__again,
+  .letter-scroll__done {
+    height: 40px;
+    padding: 0 17px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter-scroll__stage,
+  .letter-snow {
+    animation: none !important;
+  }
+}
