@@ -10,10 +10,16 @@
   <meta name="description" content="一封可以转动的粉色圣诞礼物。拖动、放大，点亮藏在树上的小秘密，再慢慢读一封信。">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Merry Christmas · 给宝宝">
-  <meta property="og:description" content="有一棵只为你亮的树，拆开看看？">
-  <meta property="og:image" content="https://chengtaoxu23-prog.github.io/pink-christmas/og.jpg">
-  <meta property="og:url" content="https://chengtaoxu23-prog.github.io/pink-christmas/">
+  <meta property="og:description" content="有一棵只为你亮的树，还有一封慢慢读给你的信。">
+  <meta property="og:image" content="https://tao-wer.github.io/pink-christmas-gift/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Merry Christmas · 给宝宝 —— 一封雪夜里的信">
+  <meta property="og:url" content="https://tao-wer.github.io/pink-christmas-gift/">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Merry Christmas · 给宝宝">
+  <meta name="twitter:description" content="有一棵只为你亮的树，还有一封慢慢读给你的信。">
+  <meta name="twitter:image" content="https://tao-wer.github.io/pink-christmas-gift/og.jpg">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./assets/app.css">
   <link rel="stylesheet" href="./assets/letter/letter.css">
@@ -72,7 +78,13 @@
       </div>
     </header>
 
-    <div class="worlds" aria-label="切换场景"><button>樱雪</button><button>鎏金</button><button>焰火</button><button>经典绿</button><button id="scatter">✧ 散开</button><button title="保持剪刀手 1.5 秒重播">↻ 重播</button></div>
+    <button class="read-letter-tip" id="read-letter-tip" type="button" hidden>
+      <span class="read-letter-tip__spark" aria-hidden="true">✦</span>
+      <span>有一封信，点这里读给你听</span>
+      <span class="read-letter-tip__arrow" aria-hidden="true">↗</span>
+    </button>
+
+    <div class="worlds" aria-label="切换场景"><button>樱雪</button><button>鎏金</button><button>焰火</button><button>经典绿</button><button id="scatter">✧ 散开</button><button title="重新播放">↻ 重播</button></div>
     <div class="atlas"><select id="sky" aria-label="星空"><option>樱雪</option><option>鎏金</option><option>焰火</option><option>经典绿</option></select><label class="location"><span id="location-name" aria-hidden="true"></span><select id="city" aria-label="城市夜景"></select></label><button id="wind" aria-pressed="true">飘带 · 环绕</button></div>
     <aside class="verse"><i>Merry Christmas</i><strong></strong><p></p><small></small></aside>
     <div class="snow-control" id="snow-control" data-snow="2">
@@ -155,6 +167,10 @@
         <span id="cover-sound-label">音乐 · 开</span>
       </button>
       <p class="cover__hint">TAP TO UNWRAP <span>·</span> 轻触拆开</p>
+      <p class="cover__signature" aria-label="for pmx，2026 年 12 月 25 日">
+        <span class="cover__signature-for">for <em>pmx</em></span>
+        <span class="cover__signature-date">2026 · 12 · 25</span>
+      </p>
     </div>
   </section>
 
@@ -225,6 +241,7 @@
         <div class="letter-scroll__progress" aria-hidden="true"><i id="letter-scroll-progress"></i></div>
         <p class="letter-scroll__hint" id="letter-scroll-hint"></p>
         <div class="letter-scroll__buttons">
+          <button class="letter-scroll__pause" id="letter-scroll-pause" type="button">暂停</button>
           <button class="letter-scroll__again" id="letter-scroll-again" type="button">再读一遍</button>
           <button class="letter-scroll__done" id="letter-scroll-done" type="button">把信收好</button>
         </div>

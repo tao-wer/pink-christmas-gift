@@ -1,7 +1,6 @@
 /* ==========================================================================
-   The letter — replace LETTER.body / title / sign with the real words.
-   This runs alongside the original pink-christmas bundle and does not touch
-   the 3D tree, music or the rest of the gift.
+   The letter — 1058 words of love, rolling slowly through a snowy night.
+   Runs alongside the original pink-christmas bundle; does not touch the 3D tree.
    ========================================================================== */
 (() => {
   'use strict';
@@ -18,19 +17,37 @@
       '圣诞有好多好多愿望，别人许愿想要礼物，想要惊喜，而我心里最珍贵的心愿，就是可以一直和你这样走下去。异地很难，会有熬不住的想念，也会有很多无可奈何，但是我不怕这些距离。我会一直好好对你，耐心对待你，尊重你所有的选择。',
       '这些只是我藏了很久，想对你说的心里话，我只是想讲给你听听。'
     ].join('\n\n'),
-    sign: '—— 在武汉想你的我  ♡'
+    sign: '—— 在武汉想你的我  ♡',
+    // These lines get a rose-gold highlight and a short pause at centre stage.
+    highlights: [
+      '我喜欢的是你这个人',
+      '我愿意安安静静陪着你',
+      '我想到你的城市去见你',
+      '就是可以一直和你这样走下去'
+    ]
   };
 
   const $ = (id) => document.getElementById(id);
   const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  let dialog, mask, content, bodyEl, titleEl, kickerEl, signEl, hintEl, progressEl;
+  let dialog, mask, contentEl, bodyEl, titleEl, kickerEl, signEl, hintEl, progressEl, pauseBtn, readTipEl, appEl;
   let raf = 0;
   let lastNow = 0;
-  let elapsed = 0;
-  let duration = 30;
   let y0 = 0;
   let y1 = 0;
+
+  const scroll = {
+    p: 0,
+    durationSeconds: 79,
+    paused: false,
+    done: false,
+    dwellRemain: 0,
+    activeDwell: null,
+    pauses: []
+  };
+
+  let tipShown = false;
+  let tipHideTimer = 0;
 
   function cancelScroll() {
     if (raf) cancelAnimationFrame(raf);
@@ -38,75 +55,246 @@
     lastNow = 0;
   }
 
+  function clearDwell() {
+    if (scroll.activeDwell && scroll.activeDwell.el) {
+      scroll.activeDwell.el.classList.remove('is-dwelling');
+    }
+    scroll.activeDwell = null;
+    scroll.dwellRemain = 0;
+  }
+
+  /** Build the body text without changing a single character. */
+  function renderBodyWithHighlights() {
+    const text = LETTER.body || '';
+    const marks = (LETTER.highlights || []).filter(Boolean);
+    // Longest first so overlapping phrases can't starve a longer one.
+    marks.sort((a, b) => b.length - a.length);
+    const nodes = [];
+    let rest = text;
+    while (rest) {
+      let bestIndex = -1;
+      let bestPhrase = '';
+      for (const phrase of marks) {
+        const idx = rest.indexOf(phrase);
+        if (idx >= 0 && (bestIndex < 0 || idx < bestIndex || (idx === bestIndex && phrase.length > bestPhrase.length))) {
+          bestIndex = idx;
+          bestPhrase = phrase;
+        }
+      }
+      if (bestIndex < 0) {
+        nodes.push(document.createTextNode(rest));
+        break;
+      }
+      if (bestIndex > 0) nodes.push(document.createTextNode(rest.slice(0, bestIndex)));
+      const span = document.createElement('span');
+      span.className = 'letter-highlight';
+      span.textContent = bestPhrase;
+      nodes.push(span);
+      rest = rest.slice(bestIndex + bestPhrase.length);
+    }
+    bodyEl.replaceChildren(...nodes);
+  }
+
   function renderLetter() {
     kickerEl.textContent = LETTER.kicker || '';
     titleEl.textContent = LETTER.title || '';
-    bodyEl.textContent = LETTER.body || '';
+    renderBodyWithHighlights();
     signEl.textContent = LETTER.sign || '';
+  }
+
+  function setTransformFromP(p) {
+    const y = y0 + (y1 - y0) * p;
+    contentEl.style.transform = 'translate3d(0,' + y.toFixed(2) + 'px,0)';
+    progressEl.style.width = (p * 100).toFixed(1) + '%';
+  }
+
+  function resetToolsForPlaying() {
+    if (pauseBtn) {
+      pauseBtn.hidden = false;
+      pauseBtn.textContent = '暂停';
+    }
+    hintEl.classList.remove('is-show');
+    hintEl.textContent = '信在慢慢往上走 · 想重看就点「再读一遍」';
   }
 
   function restartScroll() {
     if (!dialog || !dialog.open) return;
     cancelScroll();
+    clearDwell();
     const reduced = reduceQuery.matches;
     dialog.classList.toggle('is-static', reduced);
     renderLetter();
     mask.scrollTop = 0;
 
+    // Make sure the body still matches the original character for character.
+    // (renderBodyWithHighlights only wraps spans; textContent is unchanged.)
+
+    scroll.paused = false;
+    scroll.done = false;
+    scroll.pauses = [];
+
     if (reduced) {
-      content.style.transform = 'none';
+      contentEl.style.transform = 'none';
       progressEl.style.width = '100%';
       hintEl.textContent = '';
+      if (pauseBtn) pauseBtn.hidden = true;
       return;
     }
 
+    contentEl.style.transform = 'none';
     const frame = mask.clientHeight;
-    const contentHeight = content.scrollHeight;
-    const chars = Array.from(LETTER.body || '').length;
+    const contentHeight = contentEl.scrollHeight;
     y0 = frame;
     y1 = -(contentHeight + 48);
-    elapsed = 0;
-    // Around 85 seconds for a 1000-character letter — a calm pace, not a crawl.
-    duration = Math.max(28, Math.min(170, chars * 0.08));
-    progressEl.style.width = '0%';
-    hintEl.textContent = '信在慢慢往上走 · 想重看就点「再读一遍」';
-    content.style.transform = 'translate3d(0,' + y0 + 'px,0)';
+    const scrollerTop = contentEl.getBoundingClientRect().top;
+
+    // Work out when each highlighted line reaches the centre of the reading window.
+    const candidates = [];
+    for (const el of bodyEl.querySelectorAll('.letter-highlight')) {
+      const r = el.getBoundingClientRect();
+      const center = r.top + r.height / 2 - scrollerTop;
+      const p = (frame / 2 - center - y0) / (y1 - y0);
+      if (p > 0.035 && p < 0.95 && candidates.every((q) => Math.abs(q.p - p) > 0.03)) {
+        candidates.push({ p, el, seconds: 1.8, done: false });
+      }
+    }
+    candidates.sort((a, b) => a.p - b.p);
+
+    scroll.pauses = candidates;
+    scroll.p = 0;
+    scroll.durationSeconds = Math.max(26, Math.min(160, Array.from(LETTER.body || '').length * 0.075));
+    resetToolsForPlaying();
+    setTransformFromP(0);
     raf = requestAnimationFrame(stepScroll);
   }
 
+  function finishScroll() {
+    scroll.done = true;
+    scroll.p = 1;
+    scroll.dwellRemain = 0;
+    raf = 0;
+    setTransformFromP(1);
+    hintEl.textContent = '读完了 · 把这封信好好收进心里';
+    hintEl.classList.add('is-show');
+    if (pauseBtn) pauseBtn.hidden = true;
+    clearDwell();
+  }
+
   function stepScroll(now) {
-    if (!dialog || !dialog.open) return;
+    if (!dialog || !dialog.open || scroll.paused) return;
     if (!lastNow) lastNow = now;
-    const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+    let dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
     lastNow = now;
-    elapsed += dt;
-    const p = Math.max(0, Math.min(1, elapsed / duration));
-    const y = y0 + (y1 - y0) * p;
-    content.style.transform = 'translate3d(0,' + y.toFixed(2) + 'px,0)';
-    progressEl.style.width = (p * 100).toFixed(1) + '%';
-    if (p >= 1) {
-      raf = 0;
-      hintEl.textContent = '读完了 · 把这封信好好收进心里';
+
+    if (scroll.dwellRemain > 0) {
+      scroll.dwellRemain -= dt;
+      if (scroll.dwellRemain > 0) {
+        raf = requestAnimationFrame(stepScroll);
+        return;
+      }
+      clearDwell();
+      dt = 0;
+    }
+
+    let next = scroll.p + dt / scroll.durationSeconds;
+    const pause = scroll.pauses.find((q) => !q.done && q.p > scroll.p && q.p <= next);
+    if (pause) {
+      next = pause.p;
+      pause.done = true;
+      scroll.activeDwell = pause;
+      scroll.dwellRemain = pause.seconds;
+      pause.el.classList.add('is-dwelling');
+    }
+    scroll.p = Math.min(1, next);
+    setTransformFromP(scroll.p);
+
+    if (scroll.p >= 1 && scroll.dwellRemain <= 0) {
+      finishScroll();
       return;
     }
     raf = requestAnimationFrame(stepScroll);
+  }
+
+  function togglePause() {
+    if (!dialog || !dialog.open || reduceQuery.matches) return;
+    if (scroll.done) {
+      restartScroll();
+      return;
+    }
+    if (scroll.paused) {
+      scroll.paused = false;
+      lastNow = 0;
+      pauseBtn.textContent = '暂停';
+      hintEl.classList.remove('is-show');
+      raf = requestAnimationFrame(stepScroll);
+    } else {
+      scroll.paused = true;
+      cancelScroll();
+      pauseBtn.textContent = '继续';
+      hintEl.textContent = '已暂停 · 慢慢看，不着急';
+      hintEl.classList.add('is-show');
+    }
   }
 
   function closeLetter() {
     if (dialog && dialog.open) dialog.close();
   }
 
+  function hideReadTip() {
+    window.clearTimeout(tipHideTimer);
+    if (!readTipEl) return;
+    readTipEl.classList.remove('is-visible');
+    window.setTimeout(() => {
+      if (!readTipEl.classList.contains('is-visible')) readTipEl.hidden = true;
+    }, 420);
+  }
+
+  function positionReadTip() {
+    if (!readTipEl || readTipEl.hidden) return;
+    const button = $('open-letter-btn');
+    if (!button) return;
+    const rect = button.getBoundingClientRect();
+    const tipWidth = readTipEl.offsetWidth;
+    const margin = 12;
+    const left = Math.max(margin, Math.min(rect.left + rect.width / 2 - tipWidth / 2, window.innerWidth - tipWidth - margin));
+    readTipEl.style.left = left + 'px';
+    readTipEl.style.top = rect.bottom + 12 + 'px';
+    readTipEl.style.right = 'auto';
+    readTipEl.style.setProperty('--arrow-x', (rect.left + rect.width / 2 - left).toFixed(1) + 'px');
+  }
+
+  function showReadTip() {
+    if (!readTipEl || tipShown) return;
+    tipShown = true;
+    readTipEl.hidden = false;
+    positionReadTip();
+    requestAnimationFrame(() => readTipEl.classList.add('is-visible'));
+    window.clearTimeout(tipHideTimer);
+    tipHideTimer = window.setTimeout(hideReadTip, 9500);
+  }
+
+  function openLetterDialog() {
+    if (!dialog || dialog.open) return;
+    hideReadTip();
+    dialog.showModal();
+    // Wait for the dialog to be laid out before measuring the reading window.
+    requestAnimationFrame(() => requestAnimationFrame(restartScroll));
+  }
+
   function start() {
     dialog = $('letter-scroll-dialog');
     if (!dialog) return;
     mask = $('letter-scroll-mask');
-    content = $('letter-scroll-content');
+    contentEl = $('letter-scroll-content');
     bodyEl = $('letter-scroll-body');
     titleEl = $('letter-scroll-title');
     kickerEl = $('letter-scroll-kicker');
     signEl = $('letter-scroll-sign');
     hintEl = $('letter-scroll-hint');
     progressEl = $('letter-scroll-progress');
+    pauseBtn = $('letter-scroll-pause');
+    readTipEl = $('read-letter-tip');
+    appEl = $('app');
 
     renderLetter();
 
@@ -115,36 +303,34 @@
     const doneBtn = $('letter-scroll-done');
     const againBtn = $('letter-scroll-again');
 
-    if (openBtn) {
-      openBtn.addEventListener('click', () => {
-        if (dialog.open) return;
-        dialog.showModal();
-        // Wait for the dialog to be laid out before measuring the scroll mask.
-        requestAnimationFrame(() => requestAnimationFrame(restartScroll));
-      });
-    }
-
+    if (openBtn) openBtn.addEventListener('click', openLetterDialog);
+    if (readTipEl) readTipEl.addEventListener('click', openLetterDialog);
     if (closeBtn) closeBtn.addEventListener('click', closeLetter);
     if (doneBtn) doneBtn.addEventListener('click', closeLetter);
+    if (pauseBtn) pauseBtn.addEventListener('click', togglePause);
     if (againBtn) {
       againBtn.addEventListener('click', () => {
-        if (reduceQuery.matches) {
-          mask.scrollTop = 0;
-        } else {
-          restartScroll();
-        }
+        if (reduceQuery.matches) mask.scrollTop = 0;
+        else restartScroll();
       });
     }
 
     dialog.addEventListener('close', () => {
       cancelScroll();
+      clearDwell();
       dialog.classList.remove('is-static');
-      content.style.transform = 'none';
+      contentEl.style.transform = 'none';
       if (progressEl) progressEl.style.width = '0%';
+      scroll.paused = false;
+      scroll.done = false;
     });
 
-    // Keep the underlying tree and its many keyboard shortcuts out of the way
-    // while the letter is being read. Tab / Escape / button activation still work.
+    // If the reader taps the dim area behind the letter card, treat it like closing.
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closeLetter();
+    });
+
+    // Keep the underlying tree and its keyboard shortcuts out of the way while reading.
     window.addEventListener('keydown', (event) => {
       if (!dialog.open) return;
       if (event.key === 'Tab' || event.key === 'Escape') return;
@@ -157,6 +343,9 @@
     window.addEventListener('wheel', (event) => {
       if (dialog.open) event.stopImmediatePropagation();
     }, { capture: true, passive: true });
+    window.addEventListener('resize', () => {
+      if (readTipEl && readTipEl.classList.contains('is-visible')) positionReadTip();
+    }, { passive: true });
 
     const onMotionChange = () => {
       if (dialog.open) restartScroll();
@@ -164,9 +353,24 @@
     if (reduceQuery.addEventListener) reduceQuery.addEventListener('change', onMotionChange);
     else if (reduceQuery.addListener) reduceQuery.addListener(onMotionChange);
 
-    // Opening the letter directly with #letter (handy while previewing).
+    // First time the tree opens, point gently at the letter button.
+    if (appEl) {
+      if (appEl.getAttribute('data-entered') === 'true') {
+        window.setTimeout(showReadTip, 800);
+      } else {
+        const observer = new MutationObserver(() => {
+          if (appEl.getAttribute('data-entered') === 'true') {
+            observer.disconnect();
+            window.setTimeout(showReadTip, 900);
+          }
+        });
+        observer.observe(appEl, { attributes: true, attributeFilter: ['data-entered'] });
+      }
+    }
+
+    // #letter opens the letter directly (handy for previewing).
     if (location.hash === '#letter') {
-      window.setTimeout(() => openBtn && openBtn.click(), 240);
+      window.setTimeout(openLetterDialog, 280);
     }
   }
 
