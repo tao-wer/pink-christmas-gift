@@ -438,8 +438,7 @@ dialog.letter-scroll-dialog.is-static .letter-scroll__tools {
 }
 
 /* --------------------------------------------------------------------------
-   Phone polish: make the topper star easy to tap, and hide the camera
-   gesture entry (it lazy-loads ~23 MB of WASM + model on first use).
+   Phone polish: make the topper star easy to tap.
    -------------------------------------------------------------------------- */
 @media (pointer: coarse) {
   .hotspot[data-id="star"] {
@@ -459,8 +458,4 @@ dialog.letter-scroll-dialog.is-static .letter-scroll__tools {
     box-shadow: 0 0 0 4px rgba(255, 141, 185, 0.28), 0 0 28px 10px rgba(255, 158, 196, 0.8);
   }
 
-  #gesture-btn,
-  .dock__divider {
-    display: none !important;
-  }
 }
